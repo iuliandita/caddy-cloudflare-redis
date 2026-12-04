@@ -36,7 +36,7 @@ env:
   # renovate: datasource=github-releases depName=pberkel/caddy-storage-redis
   REDIS_STORAGE_VERSION: v1.9.0
   # renovate: datasource=go depName=go.opentelemetry.io/otel
-  OTEL_VERSION: v1.47.0
+  OTEL_VERSION: v1.48.0
   # renovate: datasource=go depName=github.com/go-jose/go-jose/v4
   GO_JOSE_VERSION: v4.1.6
   # renovate: datasource=go depName=golang.org/x/net
