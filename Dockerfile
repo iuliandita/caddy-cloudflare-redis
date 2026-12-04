@@ -7,7 +7,7 @@ ARG CLOUDFLARE_DNS_VERSION=v0.2.4
 # renovate: datasource=github-releases depName=pberkel/caddy-storage-redis
 ARG REDIS_STORAGE_VERSION=v1.9.0
 # renovate: datasource=go depName=go.opentelemetry.io/otel
-ARG OTEL_VERSION=v1.47.0
+ARG OTEL_VERSION=v1.48.0
 # renovate: datasource=go depName=github.com/go-jose/go-jose/v4
 ARG GO_JOSE_VERSION=v4.1.6
 # renovate: datasource=go depName=golang.org/x/net
