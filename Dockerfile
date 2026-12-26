@@ -1,17 +1,20 @@
 # syntax=docker/dockerfile:1
 
 # renovate: datasource=docker depName=caddy
-ARG CADDY_VERSION=2.11.7
+ARG CADDY_VERSION=2.11.9
 # renovate: datasource=github-tags depName=caddy-dns/cloudflare
 ARG CLOUDFLARE_DNS_VERSION=v0.2.4
 # renovate: datasource=github-releases depName=pberkel/caddy-storage-redis
 ARG REDIS_STORAGE_VERSION=v1.9.0
 # renovate: datasource=go depName=go.opentelemetry.io/otel
-ARG OTEL_VERSION=v1.47.0
+ARG OTEL_VERSION=v1.48.0
 # renovate: datasource=go depName=github.com/go-jose/go-jose/v4
-ARG GO_JOSE_VERSION=v4.1.6
+ARG GO_JOSE_VERSION=v4.1.9
 # renovate: datasource=go depName=golang.org/x/net
-ARG X_NET_VERSION=v0.62.0
+ARG X_NET_VERSION=v0.64.0
+
+# renovate: datasource=go depName=github.com/klauspost/compress
+ARG COMPRESS_VERSION=v1.20.2
 
 FROM caddy:${CADDY_VERSION}-builder-alpine AS builder
 
@@ -20,13 +23,15 @@ ARG REDIS_STORAGE_VERSION
 ARG OTEL_VERSION
 ARG GO_JOSE_VERSION
 ARG X_NET_VERSION
+ARG COMPRESS_VERSION
 
 RUN xcaddy build \
     --with github.com/caddy-dns/cloudflare@${CLOUDFLARE_DNS_VERSION} \
     --with github.com/pberkel/caddy-storage-redis@${REDIS_STORAGE_VERSION} \
     --with go.opentelemetry.io/otel@${OTEL_VERSION} \
     --with github.com/go-jose/go-jose/v4@${GO_JOSE_VERSION} \
-    --with golang.org/x/net/http2@${X_NET_VERSION}
+    --with golang.org/x/net/http2@${X_NET_VERSION} \
+    --with github.com/klauspost/compress@${COMPRESS_VERSION}
 
 FROM caddy:${CADDY_VERSION}-alpine
 
