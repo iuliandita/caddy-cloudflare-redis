@@ -11,7 +11,7 @@ ARG OTEL_VERSION=v1.48.0
 # renovate: datasource=go depName=github.com/go-jose/go-jose/v4
 ARG GO_JOSE_VERSION=v4.1.9
 # renovate: datasource=go depName=golang.org/x/net
-ARG X_NET_VERSION=v0.64.0
+ARG X_NET_VERSION=v0.65.0
 
 # renovate: datasource=go depName=github.com/klauspost/compress
 ARG COMPRESS_VERSION=v1.21.0
