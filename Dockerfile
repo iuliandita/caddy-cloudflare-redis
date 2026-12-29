@@ -14,7 +14,7 @@ ARG GO_JOSE_VERSION=v4.1.9
 ARG X_NET_VERSION=v0.64.0
 
 # renovate: datasource=go depName=github.com/klauspost/compress
-ARG COMPRESS_VERSION=v1.20.2
+ARG COMPRESS_VERSION=v1.21.0
 
 FROM caddy:${CADDY_VERSION}-builder-alpine AS builder
 
