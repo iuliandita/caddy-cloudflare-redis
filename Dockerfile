@@ -52,9 +52,10 @@ LABEL org.opencontainers.image.title="caddy-cloudflare-redis" \
 
 COPY --from=builder /usr/bin/caddy /usr/bin/caddy
 
-# Health check via the Caddy admin API, available by default on localhost:2019.
+# Health check via the Caddy admin API. Use 127.0.0.1, not localhost: localhost
+# can resolve to ::1 first, and the admin API only listens on IPv4 by default.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost:2019/config/ || exit 1
+    CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:2019/config/ || exit 1
 
 RUN set -eux; \
     apk upgrade --no-cache; \
