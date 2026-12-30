@@ -83,6 +83,20 @@ jobs:
           grep -qx 'dns.providers.cloudflare' /tmp/modules.txt
           grep -qx 'caddy.storage.redis' /tmp/modules.txt
 
+      - name: Verify the container becomes healthy
+        run: |
+          set -euo pipefail
+          docker run -d --name health --health-interval 2s "local/${IMAGE_NAME}:test"
+          for _ in $(seq 30); do
+            status="$(docker inspect health --format '{{.State.Health.Status}}')"
+            [ "$status" != healthy ] || exit 0
+            sleep 1
+          done
+          echo "::error::container health is ${status}"
+          docker inspect health --format '{{json .State.Health.Log}}'
+          docker logs health
+          exit 1
+
       - name: Run Trivy vulnerability scanner
         run: |
           set -euo pipefail

@@ -115,7 +115,7 @@ it are not. The Caddy process itself never runs as root.
 The Docker healthcheck probes Caddy's admin API:
 
 ```text
-http://localhost:2019/config/
+http://127.0.0.1:2019/config/
 ```
 
 This works with Caddy's default admin endpoint. If you disable the admin API in global Caddy config, the container healthcheck will fail unless you override it.
