@@ -32,7 +32,7 @@ linux/amd64
 linux/arm64
 ```
 
-The `arm64` image is built on GitHub's native `ubuntu-24.04-arm` runner instead of QEMU.
+The `arm64` image is built on GitHub's native `ubuntu-26.04-arm` runner instead of QEMU.
 
 ## Included versions
 
