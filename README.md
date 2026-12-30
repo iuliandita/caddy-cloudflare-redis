@@ -14,18 +14,16 @@ ghcr.io/iuliandita/caddy-cloudflare-redis
 docker.io/iuliandita/caddy-cloudflare-redis
 ```
 
-Tags published by CI follow the official Caddy tag alias layout for the tracked upstream version:
+Tags follow the official Caddy image. For a Caddy release `X.Y.Z`:
 
-```text
-latest
-alpine
-2
-2.11
-2.11.7
-2-alpine
-2.11-alpine
-2.11.7-alpine
-```
+| Tag | Tracks |
+| --- | --- |
+| `latest`, `alpine` | current Caddy release |
+| `X`, `X-alpine` | current release of that major version |
+| `X.Y`, `X.Y-alpine` | current release of that minor version |
+| `X.Y.Z`, `X.Y.Z-alpine` | that Caddy version |
+
+Tags of the current release are rebuilt daily with current Alpine packages; older versions are not updated. Pin a digest if you need an exact image.
 
 Published platforms:
 
@@ -38,14 +36,11 @@ The `arm64` image is built on GitHub's native `ubuntu-24.04-arm` runner instead 
 
 ## Included versions
 
-| Component | Version |
-| --- | --- |
-| Caddy | `2.11.7` |
-| Cloudflare DNS module | `v0.2.4` |
-| Redis storage module | `v1.9.0` |
-| Final base image | `caddy:2.11.7-alpine` |
+The pinned Caddy, module, and dependency versions are at the top of the [`Dockerfile`](Dockerfile), kept current by Renovate. To see what an image contains:
 
-These reflect the latest build; the authoritative pins live in the `Dockerfile` (kept current by Renovate).
+```bash
+docker run --rm ghcr.io/iuliandita/caddy-cloudflare-redis:latest caddy build-info
+```
 
 ## Quick use
 
@@ -53,12 +48,15 @@ These reflect the latest build; the authoritative pins live in the `Dockerfile` 
 docker run --rm \
   -p 80:80 \
   -p 443:443 \
-  -e CLOUDFLARE_API_TOKEN='[REDACTED]' \
+  -p 443:443/udp \
+  -e CLOUDFLARE_API_TOKEN \
   -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
   -v caddy_data:/data \
   -v caddy_config:/config \
   ghcr.io/iuliandita/caddy-cloudflare-redis:alpine
 ```
+
+`-e CLOUDFLARE_API_TOKEN` passes the exported variable from your shell, so the token stays out of the command line. UDP 443 is for HTTP/3.
 
 ## Cloudflare DNS example
 
@@ -76,7 +74,7 @@ example.com {
 }
 ```
 
-Use a Cloudflare API token with the minimum required DNS edit permissions for the relevant zone.
+Use a scoped Cloudflare API token with `Zone / Zone / Read` and `Zone / DNS / Edit` on the relevant zones.
 Do not bake the token into the image or commit it into your Caddyfile.
 
 ## Redis storage example
@@ -92,7 +90,7 @@ Do not bake the token into the image or commit it into your Caddyfile.
 }
 ```
 
-Check the upstream Redis storage module docs for the full option set before using it in production.
+Redis then holds your certificates and their private keys, so keep it on a private network and require a password. See the [module docs](https://github.com/pberkel/caddy-storage-redis) for authentication, TLS, and encryption options.
 
 ## Entrypoint behavior
 
@@ -109,6 +107,11 @@ It then drops privileges with `su-exec` and runs Caddy as the `caddy` user.
 On every start, each of these paths that exists and whose top-level owner is not `caddy` is re-owned
 recursively. A path whose top-level directory is already owned by `caddy` is left alone, even if files inside
 it are not. The Caddy process itself never runs as root.
+
+The entrypoint therefore has to start as root:
+
+- `--user` and Kubernetes `runAsNonRoot` do not work with it
+- with `--cap-drop ALL`, add back `CHOWN`, `SETUID`, `SETGID`, and `NET_BIND_SERVICE`
 
 ## Healthcheck
 
