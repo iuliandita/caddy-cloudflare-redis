@@ -34,7 +34,7 @@ linux/amd64
 linux/arm64
 ```
 
-The `arm64` image is built on GitHub's native `ubuntu-24.04-arm` runner instead of QEMU. CI pushes architecture-specific temporary tags, then merges them into the public multi-arch tags.
+The `arm64` image is built on GitHub's native `ubuntu-24.04-arm` runner instead of QEMU.
 
 ## Included versions
 
@@ -45,7 +45,7 @@ The `arm64` image is built on GitHub's native `ubuntu-24.04-arm` runner instead 
 | Redis storage module | `v1.9.0` |
 | Final base image | `caddy:2.11.7-alpine` |
 
-These reflect the latest build; the authoritative pins live in `.github/workflows/build.yml` (kept current by Renovate).
+These reflect the latest build; the authoritative pins live in the `Dockerfile` (kept current by Renovate).
 
 ## Quick use
 
@@ -129,16 +129,21 @@ docker run --rm caddy-cloudflare-redis:local caddy list-modules | grep -E 'dns.p
 
 ## Publishing
 
-GitHub Actions publishes to GHCR automatically on `main`, on the daily schedule, and on manual dispatch.
+GitHub Actions publishes to GHCR and Docker Hub on image changes to `main`, on the daily schedule, and on manual dispatch.
 
-Docker Hub publishing is also wired in, but requires these repository secrets:
+Each platform is built once, without a layer cache. The build is tested and scanned with Trivy, and that same archive is then pushed to both registries, so they serve identical digests. A fixable HIGH or CRITICAL finding on either platform stops the publish. A failed nightly opens an issue.
 
-```text
-DOCKERHUB_USERNAME
-DOCKERHUB_TOKEN
+Docker Hub needs the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
+
+## Verify an image
+
+Images carry SBOM and provenance attestations, and are signed with [cosign](https://github.com/sigstore/cosign) by the build workflow:
+
+```bash
+cosign verify ghcr.io/iuliandita/caddy-cloudflare-redis:latest \
+  --certificate-identity https://github.com/iuliandita/caddy-cloudflare-redis/.github/workflows/build.yml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
-
-If those secrets are missing, the Docker Hub step is skipped and GHCR still publishes.
 
 ## License
 
