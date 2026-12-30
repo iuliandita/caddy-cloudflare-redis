@@ -27,8 +27,6 @@ Tags follow the official Caddy image. For a Caddy release `X.Y.Z`:
 
 Tags of the current release are rebuilt daily with current Alpine packages. Older versions are not updated. Pin a digest if you need an exact image.
 
-Tags ending in `-amd64` or `-arm64` are leftovers from an older build and are no longer updated.
-
 The pinned Caddy, module, and dependency versions are at the top of the [Dockerfile](https://github.com/iuliandita/caddy-cloudflare-redis/blob/main/Dockerfile). To see what an image contains:
 
 ```bash
