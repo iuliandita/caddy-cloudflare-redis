@@ -120,7 +120,7 @@ jobs:
     name: publish
     needs: build
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       packages: write
@@ -187,7 +187,7 @@ jobs:
     name: report failed nightly
     needs: [build, publish]
     if: failure() && github.event_name == 'schedule'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       issues: write
     env:
