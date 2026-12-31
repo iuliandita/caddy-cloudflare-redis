@@ -1,0 +1,11 @@
+# Keep certificates in Redis. Import inside the global options block.
+# REDIS_ADDRESS defaults to redis:6379. The rest is optional: REDIS_USERNAME,
+# REDIS_PASSWORD, REDIS_DB (0), REDIS_KEY_PREFIX (caddy), REDIS_TLS (false).
+storage redis {
+	address {$REDIS_ADDRESS:redis:6379}
+	username {env.REDIS_USERNAME}
+	password {env.REDIS_PASSWORD}
+	db {$REDIS_DB:0}
+	key_prefix {$REDIS_KEY_PREFIX:caddy}
+	tls_enabled {$REDIS_TLS:false}
+}

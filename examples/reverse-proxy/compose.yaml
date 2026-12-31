@@ -1,0 +1,24 @@
+services:
+  caddy:
+    image: iuliandita/caddy-cloudflare-redis:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:?set CLOUDFLARE_API_TOKEN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # A small test page that shows the request it received.
+  whoami:
+    image: traefik/whoami
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

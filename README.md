@@ -1,9 +1,10 @@
 # caddy-cloudflare-redis
 
-The official [Caddy](https://caddyserver.com) Alpine image, rebuilt with two extra modules:
+The official [Caddy](https://caddyserver.com) Alpine image, rebuilt with three extra modules and ready-made config for them:
 
 - [caddy-dns/cloudflare](https://github.com/caddy-dns/cloudflare): get certificates through Cloudflare DNS-01 challenges, including wildcards, without exposing port 80
 - [pberkel/caddy-storage-redis](https://github.com/pberkel/caddy-storage-redis): keep certificates and other Caddy state in Redis, so several Caddy instances can share them
+- [WeidiDeng/caddy-cloudflare-ip](https://github.com/WeidiDeng/caddy-cloudflare-ip): see the real visitor address behind the Cloudflare proxy
 
 Source and issues: [github.com/iuliandita/caddy-cloudflare-redis](https://github.com/iuliandita/caddy-cloudflare-redis)
 
@@ -35,21 +36,42 @@ docker run --rm iuliandita/caddy-cloudflare-redis:latest caddy build-info
 
 ## Quick start
 
-```bash
-docker run -d --name caddy \
-  -p 80:80 \
-  -p 443:443 \
-  -p 443:443/udp \
-  -e CLOUDFLARE_API_TOKEN \
-  -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
-  -v caddy_data:/data \
-  -v caddy_config:/config \
-  iuliandita/caddy-cloudflare-redis:2
+This serves every subdomain of your domain over HTTPS, with one wildcard certificate. You need Docker Compose, a domain on Cloudflare whose DNS records point to your server, and an API token (see [Cloudflare token](#cloudflare-token)).
+
+`.env`:
+
+```shell
+DOMAIN=example.com
+CLOUDFLARE_API_TOKEN=your-token
 ```
 
-`-e CLOUDFLARE_API_TOKEN` passes the exported variable from your shell, so the token stays out of the command line. UDP 443 is for HTTP/3.
+`Caddyfile`:
 
-## Docker Compose
+```caddyfile
+{
+	import /etc/caddy-snippets/cloudflare-dns
+
+	# Remove this line if your DNS records are not proxied by Cloudflare.
+	import /etc/caddy-snippets/cloudflare-proxy
+}
+
+*.{$DOMAIN} {
+	encode
+
+	@whoami host whoami.{$DOMAIN}
+	handle @whoami {
+		reverse_proxy whoami:80
+	}
+
+	# Add more services here, each with its own matcher and handle block.
+
+	handle {
+		respond "Not found" 404
+	}
+}
+```
+
+`compose.yaml`:
 
 ```yaml
 services:
@@ -61,46 +83,82 @@ services:
       - "443:443"
       - "443:443/udp"
     environment:
-      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN}
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:?set CLOUDFLARE_API_TOKEN in .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+
+  # A small test page that shows the request it received.
+  whoami:
+    image: traefik/whoami
+    restart: unless-stopped
 
 volumes:
   caddy_data:
   caddy_config:
 ```
 
-## Cloudflare DNS
+Run `docker compose up -d` and open `https://whoami.example.com`. UDP 443 is for HTTP/3.
 
-```caddyfile
-*.example.com {
-	tls {
-		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
-	}
-	reverse_proxy app:8080
-}
-```
+If the records are proxied by Cloudflare, set the zone's SSL/TLS mode to "Full (strict)". The "Flexible" mode causes a redirect loop.
 
-`app` is the name of another container on the same Docker network.
+## Examples
 
-Use a scoped API token (not the global API key) with `Zone / Zone / Read` and `Zone / DNS / Edit` on the zones you need. Do not bake the token into an image or commit it in your Caddyfile.
+Complete files to copy:
 
-## Redis storage
+| Example | What it sets up |
+| --- | --- |
+| [reverse-proxy](https://github.com/iuliandita/caddy-cloudflare-redis/tree/main/examples/reverse-proxy) | the quick start above |
+| [redis](https://github.com/iuliandita/caddy-cloudflare-redis/tree/main/examples/redis) | certificates in a password-protected Redis |
+| [kubernetes](https://github.com/iuliandita/caddy-cloudflare-redis/tree/main/examples/kubernetes) | two replicas without root that share certificates through Redis |
+
+## Ready-made config
+
+The image has a snippet for each module. Nothing is active until you import it inside the global options block, the `{ }` at the top of your Caddyfile:
 
 ```caddyfile
 {
-	storage redis {
-		host redis
-		port 6379
-		db 0
-		key_prefix caddy
-	}
+	import /etc/caddy-snippets/cloudflare-dns
+	import /etc/caddy-snippets/cloudflare-proxy
+	import /etc/caddy-snippets/redis
 }
 ```
 
-Redis then holds your certificates and their private keys. Keep it on a private network, require a password, and see the [module docs](https://github.com/pberkel/caddy-storage-redis) for authentication, TLS, encryption, Sentinel, and cluster options.
+| Snippet | What it does | Settings |
+| --- | --- | --- |
+| [`cloudflare-dns`](https://github.com/iuliandita/caddy-cloudflare-redis/blob/main/snippets/cloudflare-dns) | gets every certificate through Cloudflare DNS | `CLOUDFLARE_API_TOKEN` (required) |
+| [`cloudflare-proxy`](https://github.com/iuliandita/caddy-cloudflare-redis/blob/main/snippets/cloudflare-proxy) | uses the visitor's address instead of Cloudflare's | none |
+| [`redis`](https://github.com/iuliandita/caddy-cloudflare-redis/blob/main/snippets/redis) | keeps certificates in Redis | `REDIS_ADDRESS` (`redis:6379`), `REDIS_USERNAME`, `REDIS_PASSWORD`, `REDIS_DB` (`0`), `REDIS_KEY_PREFIX` (`caddy`), `REDIS_TLS` (`false`) |
+
+The settings are environment variables; defaults are in parentheses. If you need other options, copy the snippet into your Caddyfile and change it there.
+
+### Cloudflare token
+
+Create a scoped API token, not the global API key, with `Zone / Zone / Read` and `Zone / DNS / Edit` on the zones you need. Do not bake it into an image or commit it.
+
+To use Cloudflare DNS for one site only, skip the snippet and add this to that site:
+
+```caddyfile
+tls {
+	dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+}
+```
+
+### Redis
+
+Redis holds your certificates and their private keys. Keep it on a private network and require a password. Caddy does not start if it cannot reach Redis. See the [module docs](https://github.com/pberkel/caddy-storage-redis) for encryption, Sentinel, and cluster options.
+
+### Reload
+
+Apply a changed Caddyfile without downtime:
+
+```bash
+docker compose exec -w /etc/caddy caddy caddy reload
+```
+
+Some editors replace a file when they save it. A Caddyfile that is mounted as a single file then still shows the old content in the container. Restart the container, or mount the directory that holds it.
 
 ## Permissions
 
@@ -160,7 +218,7 @@ cosign verify iuliandita/caddy-cloudflare-redis:latest \
 
 ```bash
 docker build -t caddy-cloudflare-redis:local .
-docker run --rm caddy-cloudflare-redis:local caddy list-modules | grep -E 'dns.providers.cloudflare|storage.redis'
+docker run --rm caddy-cloudflare-redis:local caddy list-modules | grep -E 'cloudflare|storage.redis'
 ```
 
 ## Publishing

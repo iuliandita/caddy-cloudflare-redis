@@ -1,0 +1,3 @@
+# Get every certificate through a Cloudflare DNS-01 challenge.
+# Needs CLOUDFLARE_API_TOKEN. Import inside the global options block.
+acme_dns cloudflare {env.CLOUDFLARE_API_TOKEN}

@@ -1,0 +1,12 @@
+# Log and forward the visitor's address instead of Cloudflare's, for sites behind
+# the Cloudflare proxy. Only requests from Cloudflare's own ranges are trusted.
+# Import inside the global options block, once: it sets the "servers" option.
+servers {
+	trusted_proxies cloudflare {
+		# Requests wait for the first download, so it must not hang. If that
+		# download fails, nothing is trusted until the next interval.
+		timeout 5s
+		interval 15m
+	}
+	client_ip_headers Cf-Connecting-Ip
+}

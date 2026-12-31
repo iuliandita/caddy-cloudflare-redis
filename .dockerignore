@@ -26,3 +26,6 @@ README.md
 LICENSE
 SECURITY.md
 renovate.json
+
+# Examples are for users
+examples/
