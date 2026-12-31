@@ -6,6 +6,9 @@ ARG CADDY_VERSION=2.11.9
 ARG CLOUDFLARE_DNS_VERSION=v0.2.4
 # renovate: datasource=github-releases depName=pberkel/caddy-storage-redis
 ARG REDIS_STORAGE_VERSION=v1.9.0
+# No releases and no commits since 2023, so this pins a commit and Renovate has
+# nothing to track.
+ARG CLOUDFLARE_IP_VERSION=f53b62aa13cb7ad79c8b47aacc3f2f03989b67e5
 
 # Newer than what Caddy ships, to clear HIGH CVEs. Drop a pin once the stock
 # Caddy release scans clean without it.
@@ -18,6 +21,7 @@ FROM caddy:${CADDY_VERSION}-builder-alpine AS builder
 
 ARG CLOUDFLARE_DNS_VERSION
 ARG REDIS_STORAGE_VERSION
+ARG CLOUDFLARE_IP_VERSION
 ARG X_NET_VERSION
 ARG COMPRESS_VERSION
 
@@ -28,6 +32,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     xcaddy build \
     --with github.com/caddy-dns/cloudflare@${CLOUDFLARE_DNS_VERSION} \
     --with github.com/pberkel/caddy-storage-redis@${REDIS_STORAGE_VERSION} \
+    --with github.com/WeidiDeng/caddy-cloudflare-ip@${CLOUDFLARE_IP_VERSION} \
     --with golang.org/x/net/http2@${X_NET_VERSION} \
     --with github.com/klauspost/compress@${COMPRESS_VERSION}
 
@@ -36,6 +41,8 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 FROM caddy:${CADDY_VERSION}-alpine AS rootfs
 
 COPY entrypoint.sh /entrypoint.sh
+# Outside /etc/caddy, so mounting a directory there does not hide them.
+COPY snippets /etc/caddy-snippets
 
 # Fixed ids, created before any package can claim them: mounted files depend on
 # them. If a base image ever takes one, the build fails instead of moving caddy.

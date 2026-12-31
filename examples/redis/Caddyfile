@@ -1,0 +1,10 @@
+{
+	import /etc/caddy-snippets/cloudflare-dns
+	import /etc/caddy-snippets/cloudflare-proxy
+	import /etc/caddy-snippets/redis
+}
+
+{$DOMAIN} {
+	encode
+	reverse_proxy whoami:80
+}

@@ -1,0 +1,21 @@
+{
+	import /etc/caddy-snippets/cloudflare-dns
+
+	# Remove this line if your DNS records are not proxied by Cloudflare.
+	import /etc/caddy-snippets/cloudflare-proxy
+}
+
+*.{$DOMAIN} {
+	encode
+
+	@whoami host whoami.{$DOMAIN}
+	handle @whoami {
+		reverse_proxy whoami:80
+	}
+
+	# Add more services here, each with its own matcher and handle block.
+
+	handle {
+		respond "Not found" 404
+	}
+}
