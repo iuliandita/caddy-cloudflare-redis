@@ -114,7 +114,7 @@ The entrypoint starts as root, fixes ownership of the paths below, and then runs
 
 On every start, each of these paths that exists and is not owned by `caddy` is re-owned recursively. Only the top-level directory is checked: if `caddy` owns it, files inside it are left alone, whoever owns them.
 
-The `caddy` user is always uid `101` and gid `102`. The entrypoint does not touch other mounted files, such as your Caddyfile or TLS keys, so make sure that user can read them. Images from before 2027 may use `100:101`.
+The `caddy` user is always uid `101` and gid `102`. The entrypoint does not touch other mounted files, such as your Caddyfile or TLS keys, so make sure that user can read them. Images from before 2027 may use `100:101`. If Caddy cannot read a mounted file after an upgrade, run `chown 101:102` on it.
 
 Because the entrypoint has to start as root:
 
