@@ -144,7 +144,7 @@ docker run --rm caddy-cloudflare-redis:local caddy list-modules | grep -E 'dns.p
 
 ## Publishing
 
-GitHub Actions publishes on image changes to `main`, every day, and on manual dispatch. Each platform is built once, without a layer cache, on a native runner. The archive that passes the tests and the Trivy scan is the one pushed to both registries.
+GitHub Actions publishes on image changes to `main`, every day, and on manual dispatch. Each platform is built once, on a native runner. The compiled Caddy binary is reused until a pinned version or the Go toolchain changes; the Alpine packages are always updated from scratch. The archive that passes the tests and the Trivy scan is the one pushed to both registries.
 
 A fixable HIGH or CRITICAL finding on either platform stops the publish. A failed nightly opens an issue.
 
