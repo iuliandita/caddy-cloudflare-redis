@@ -46,12 +46,12 @@ COPY --from=builder /usr/bin/caddy /usr/bin/caddy
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:2019/config/ || exit 1
 
+# Fixed ids, created before any package can claim them: mounted files depend on
+# them. If a base image ever takes one, the build fails instead of moving caddy.
 RUN set -eux; \
+    addgroup -S -g 102 caddy; \
+    adduser -S -u 101 -G caddy caddy; \
     apk upgrade --no-cache; \
-    if ! id caddy >/dev/null 2>&1; then \
-      addgroup -S caddy; \
-      adduser -S -G caddy caddy; \
-    fi; \
     apk add --no-cache su-exec
 
 COPY entrypoint.sh /entrypoint.sh
