@@ -44,6 +44,7 @@ RUN set -eux; \
     adduser -S -u 101 -G caddy caddy; \
     apk upgrade --no-cache; \
     apk add --no-cache su-exec; \
+    chown -R caddy:caddy /data /config; \
     rm /usr/bin/caddy
 
 FROM scratch

@@ -1,6 +1,11 @@
 #!/bin/sh
 set -eu
 
+# Started with --user or runAsNonRoot: there is nothing to fix or drop.
+if [ "$(id -u)" != 0 ]; then
+    exec "$@"
+fi
+
 # Fix volume permissions for the common Caddy writable paths, then drop
 # privileges before starting Caddy. This keeps first-run bind mounts sane
 # without running the Caddy process as root.

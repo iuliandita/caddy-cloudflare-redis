@@ -104,7 +104,7 @@ Redis then holds your certificates and their private keys. Keep it on a private 
 
 ## Permissions
 
-The entrypoint starts as root, fixes ownership of the paths below, and then runs Caddy as the `caddy` user. Caddy itself never runs as root.
+By default, the entrypoint starts as root, fixes ownership of the paths below, and then runs Caddy as the `caddy` user. Caddy itself does not run as root.
 
 ```text
 /var/log/caddy
@@ -116,10 +116,31 @@ On every start, each of these paths that exists and is not owned by `caddy` is r
 
 The `caddy` user is always uid `101` and gid `102`. The entrypoint does not touch other mounted files, such as your Caddyfile or TLS keys, so make sure that user can read them. Images from before 2027 may use `100:101`. If Caddy cannot read a mounted file after an upgrade, run `chown 101:102` on it.
 
-Because the entrypoint has to start as root:
+With `--cap-drop ALL`, add back `CHOWN`, `SETUID`, `SETGID`, and `NET_BIND_SERVICE`.
 
-- `--user` and Kubernetes `runAsNonRoot` do not work with it
-- with `--cap-drop ALL`, add back `CHOWN`, `SETUID`, `SETGID`, and `NET_BIND_SERVICE`
+### Without root
+
+The container can also run without root from the start, with a read-only root filesystem:
+
+```bash
+docker run -d --name caddy \
+  --user 101:102 \
+  --read-only \
+  --cap-drop ALL \
+  --cap-add NET_BIND_SERVICE \
+  --security-opt no-new-privileges \
+  -p 80:80 \
+  -p 443:443 \
+  -p 443:443/udp \
+  -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
+  -v caddy_data:/data \
+  -v caddy_config:/config \
+  iuliandita/caddy-cloudflare-redis:2
+```
+
+In Kubernetes, use `runAsNonRoot: true`, `runAsUser: 101`, `runAsGroup: 102`, and `fsGroup: 102`.
+
+The entrypoint cannot fix ownership in this mode. New named volumes get the right owner from the image. Existing volumes and bind mounts must already be writable by the user you choose.
 
 ## Healthcheck
 
