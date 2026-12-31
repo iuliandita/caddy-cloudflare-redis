@@ -75,6 +75,16 @@ jobs:
           grep -qx 'dns.providers.cloudflare' /tmp/modules.txt
           grep -qx 'caddy.storage.redis' /tmp/modules.txt
 
+      # Mounted files depend on these ids. The README documents them.
+      - name: Verify the caddy user and group ids
+        run: |
+          set -euo pipefail
+          ids="$(docker run --rm --entrypoint sh local/caddy:test -c 'echo "$(id -u caddy):$(id -g caddy)"')"
+          if [ "$ids" != 101:102 ]; then
+            echo "::error::caddy is ${ids}, expected 101:102"
+            exit 1
+          fi
+
       - name: Verify the container becomes healthy
         run: |
           set -euo pipefail
